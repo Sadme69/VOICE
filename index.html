@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareCall — A Friendly Daily Phone Check-In</title>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans for warm, readable typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FAF8F5',
+                        teal: {
+                            primary: '#1E5F5C',
+                            dark: '#164644',
+                            light: '#E8F1F0',
+                        },
+                        coral: {
+                            accent: '#D96B43',
+                            light: '#FBECE6',
+                        },
+                        slateText: '#2B3436',
+                        slateMuted: '#5A676A',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #2B3436;
+        }
+        /* Subtle pulsing animation for active call indicator */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 0.3; }
+            100% { transform: scale(0.85); opacity: 0.8; }
+        }
+        .pulse-ring {
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        /* Smooth message fade-in */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-enter {
+            animation: fadeSlideUp 0.35s ease-out forwards;
+        }
+        /* Custom scrollbar for simulator transcript */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(30, 95, 92, 0.2);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-teal-light selection:text-teal-primary">
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-50 bg-cream/90 backdrop-blur-md border-b border-teal-primary/10">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-teal-primary text-white flex items-center justify-center shadow-sm group-hover:bg-teal-dark transition-colors">
+                    <!-- Phone + Heart SVG Icon -->
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L16 10l-3.5-3.5a2.12 2.12 0 0 1 3-3z" fill="currentColor" stroke="none" class="text-coral-accent"/>
+                    </svg>
+                </div>
+                <span class="font-display font-bold text-xl tracking-tight text-teal-primary">CareCall</span>
+            </a>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slateMuted">
+                <a href="#simulator" class="hover:text-teal-primary transition-colors">Live Demo</a>
+                <a href="#how-it-works" class="hover:text-teal-primary transition-colors">How It Works</a>
+                <a href="#story" class="hover:text-teal-primary transition-colors">Our Story</a>
+                <a href="#roadmap" class="hover:text-teal-primary transition-colors">Roadmap</a>
+            </nav>
+
+            <!-- Compact CTA -->
+            <a href="#simulator" class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-teal-primary text-white text-sm font-medium hover:bg-teal-dark transition-colors shadow-sm">
+                Try Demo
+            </a>
+        </div>
+    </header>
+
+    <!-- 1. Hero Section -->
+    <section class="relative pt-14 pb-16 sm:pt-20 sm:pb-24 overflow-hidden">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8 text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-light text-teal-primary text-xs sm:text-sm font-semibold mb-6">
+                <span class="w-2 h-2 rounded-full bg-coral-accent"></span>
+                Works on any landline or basic mobile phone
+            </div>
+            <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-[3.4rem] leading-[1.15] tracking-tight text-slateText mb-6">
+                A friendly daily phone check-in. <span class="text-teal-primary">No app required.</span>
+            </h1>
+            <p class="text-lg sm:text-xl text-slateMuted max-w-2xl mx-auto leading-relaxed mb-9">
+                CareCall phones older adults on any regular phone at a scheduled time, asks a few warm questions, and texts caregivers only when something needs attention.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="#simulator" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-teal-primary text-white font-semibold text-base hover:bg-teal-dark transition-all shadow-md hover:shadow-lg">
+                    Try Interactive Call Demo
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </a>
+                <a href="#how-it-works" class="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-white text-teal-primary border border-teal-primary/20 font-semibold text-base hover:bg-teal-light/50 transition-all shadow-sm">
+                    How It Works
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Interactive Live Call & SMS Alert Simulator -->
+    <section id="simulator" class="py-14 sm:py-20 bg-white border-y border-teal-primary/10">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-coral-accent font-semibold text-sm uppercase tracking-wider">Interactive Prototype</span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-slateText mt-2 mb-3">Live Call & SMS Alert Simulator</h2>
+                <p class="text-slateMuted text-base sm:text-lg">
+                    Choose a scenario below and step through the call to see how CareCall talks naturally and summarizes concerns for caregivers.
+                </p>
+            </div>
+
+            <!-- Scenario Selector -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-8" role="tablist" aria-label="Call Scenarios">
+                <button onclick="selectScenario('normal')" id="btn-normal" class="scenario-btn px-4 py-2.5 rounded-full text-sm font-semibold transition-all bg-teal-primary text-white shadow-sm">
+                    1. Normal Check-in
+                </button>
+                <button onclick="selectScenario('medication')" id="btn-medication" class="scenario-btn px-4 py-2.5 rounded-full text-sm font-semibold transition-all bg-cream text-slateText border border-teal-primary/20 hover:bg-teal-light/60">
+                    2. Missed Medication
+                </button>
+                <button onclick="selectScenario('noanswer')" id="btn-noanswer" class="scenario-btn px-4 py-2.5 rounded-full text-sm font-semibold transition-all bg-cream text-slateText border border-teal-primary/20 hover:bg-teal-light/60">
+                    3. No Answer / Unreachable
+                </button>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-8">
+                <button onclick="toggleAutoPlay()" id="btn-autoplay" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-coral-accent text-white font-semibold text-sm hover:opacity-90 transition-all shadow-sm">
+                    <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    <span id="text-autoplay">Auto-Play Call</span>
+                </button>
+                <button onclick="nextStep()" id="btn-next" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-teal-primary border border-teal-primary/30 font-semibold text-sm hover:bg-teal-light/50 transition-all">
+                    Next Step
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+                <button onclick="resetScenario()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-slateMuted font-medium text-sm hover:bg-cream transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Reset
+                </button>
+                <span id="step-counter" class="text-xs font-medium text-slateMuted ml-2 bg-cream px-3 py-1.5 rounded-full border border-teal-primary/10">Step 0 of 0</span>
+            </div>
+
+            <!-- Dual Phone Simulator Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+                
+                <!-- LEFT: Older Adult's Phone (Voice Call Transcript) -->
+                <div class="bg-cream rounded-3xl p-5 sm:p-6 border border-teal-primary/15 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-teal-primary/10">
+                        <div class="flex items-center gap-3">
+                            <div class="relative w-10 h-10 rounded-full bg-teal-primary/10 flex items-center justify-center text-teal-primary">
+                                <span id="call-pulse" class="absolute inset-0 rounded-full bg-teal-primary/30 hidden pulse-ring"></span>
+                                <svg class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-slateText text-base">Older Adult's Phone</h3>
+                                <p id="call-status" class="text-xs font-medium text-slateMuted">Ready to place scheduled call (9:00 AM)</p>
+                            </div>
+                        </div>
+                        <span id="call-timer" class="text-xs font-mono font-semibold text-teal-primary bg-teal-light px-2.5 py-1 rounded-full">00:00</span>
+                    </div>
+
+                    <!-- Transcript Feed -->
+                    <div id="transcript-container" class="flex-1 min-h-[300px] max-h-[380px] overflow-y-auto custom-scroll space-y-3 pr-1">
+                        <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slateMuted">
+                            <svg class="w-10 h-10 mb-3 text-teal-primary/30" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                            <p class="text-sm font-medium">Press <strong>Auto-Play Call</strong> or <strong>Next Step</strong> to start the simulated check-in.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Caregiver's SMS Preview -->
+                <div class="bg-[#F0F4F3] rounded-3xl p-5 sm:p-6 border border-teal-primary/15 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-teal-primary/10">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-teal-primary shadow-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-slateText text-base">Caregiver's SMS</h3>
+                                <p class="text-xs font-medium text-slateMuted">Automated summary via Twilio Messaging</p>
+                            </div>
+                        </div>
+                        <span id="sms-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-white text-slateMuted border border-teal-primary/15">
+                            Waiting for call...
+                        </span>
+                    </div>
+
+                    <!-- Phone Message Frame -->
+                    <div class="flex-1 bg-white rounded-2xl p-4 sm:p-5 border border-black/5 shadow-inner flex flex-col justify-between min-h-[300px]">
+                        <div id="sms-container" class="space-y-3">
+                            <div class="text-center text-xs text-slateMuted font-medium py-2 border-b border-gray-100">
+                                Today 9:00 AM • From: CareCall (+1 800-555-CARE)
+                            </div>
+                            <div id="sms-empty" class="text-center py-12 text-slateMuted text-sm">
+                                CareCall listens during the check-in and texts a concise summary only after evaluating the call.
+                            </div>
+                            <div id="sms-bubble" class="hidden msg-enter">
+                                <!-- Dynamic SMS content injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Rule-based Evaluation Footnote -->
+                        <div id="sms-rule-note" class="mt-4 pt-3 border-t border-gray-100 text-xs text-slateMuted flex items-start gap-2 hidden">
+                            <svg class="w-4 h-4 text-teal-primary shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span id="sms-rule-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. What It Does / How It Works -->
+    <section id="how-it-works" class="py-16 sm:py-24">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-teal-primary font-semibold text-sm uppercase tracking-wider">Simple & Reliable</span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-slateText mt-2 mb-3">How CareCall Works</h2>
+                <p class="text-slateMuted text-base sm:text-lg">
+                    A complete, gentle check-in loop designed for peace of mind without complicated devices.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Step 1 -->
+                <div class="bg-white rounded-2xl p-6 border border-teal-primary/10 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-teal-light text-teal-primary font-display font-bold text-lg flex items-center justify-center mb-4">1</div>
+                    <h3 class="font-display font-bold text-lg text-slateText mb-2">Scheduled Call</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        CareCall phones your loved one's ordinary landline or mobile phone at a preferred time each day.
+                    </p>
+                </div>
+                <!-- Step 2 -->
+                <div class="bg-white rounded-2xl p-6 border border-teal-primary/10 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-teal-light text-teal-primary font-display font-bold text-lg flex items-center justify-center mb-4">2</div>
+                    <h3 class="font-display font-bold text-lg text-slateText mb-2">Friendly Conversation</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        A warm, patient voice asks how they're feeling, whether they've eaten, and if they've taken their medication.
+                    </p>
+                </div>
+                <!-- Step 3 -->
+                <div class="bg-white rounded-2xl p-6 border border-teal-primary/10 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-teal-light text-teal-primary font-display font-bold text-lg flex items-center justify-center mb-4">3</div>
+                    <h3 class="font-display font-bold text-lg text-slateText mb-2">Smart Summary</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        Claude reviews the conversation against clear, predictable rules to spot possible concerns without over-alerting.
+                    </p>
+                </div>
+                <!-- Step 4 -->
+                <div class="bg-white rounded-2xl p-6 border border-teal-primary/10 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="w-11 h-11 rounded-xl bg-coral-light text-coral-accent font-display font-bold text-lg flex items-center justify-center mb-4">4</div>
+                    <h3 class="font-display font-bold text-lg text-slateText mb-2">SMS Alert if Needed</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        If an answer is worrying or the call goes unanswered, a family member receives a concise text summary right away.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Calm Disclaimer Banner -->
+            <div class="mt-10 bg-teal-light/60 border border-teal-primary/20 rounded-2xl p-5 flex items-start sm:items-center gap-4 max-w-3xl mx-auto">
+                <div class="w-9 h-9 rounded-full bg-white text-teal-primary flex items-center justify-center shrink-0 shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+                <p class="text-sm text-slateText leading-relaxed">
+                    <strong>Important Note:</strong> CareCall is a check-in tool. It does not diagnose medical conditions or replace emergency services.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Inspiration & Story -->
+    <section id="story" class="py-16 sm:py-20 bg-white border-y border-teal-primary/10">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8">
+            <div class="bg-cream rounded-3xl p-8 sm:p-12 border border-teal-primary/15">
+                <span class="text-coral-accent font-semibold text-sm uppercase tracking-wider">Inspiration</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-slateText mt-2 mb-5">Why we built CareCall</h2>
+                <div class="space-y-4 text-slateMuted text-base sm:text-lg leading-relaxed">
+                    <p>
+                        Many older adults live alone, and even the most caring family members can't always call every single day. A missed meal, a forgotten medication, or a fall can quietly go unnoticed.
+                    </p>
+                    <p>
+                        We wanted a check-in that works on <strong>any phone</strong>—with no app to download, no smartphone required, and nothing new to learn. Just a familiar ring and a friendly voice.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Tech Stack -->
+    <section class="py-14 sm:py-20">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 text-center">
+            <span class="text-teal-primary font-semibold text-sm uppercase tracking-wider">How We Built It</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-slateText mt-2 mb-8">Built on reliable voice & AI infrastructure</h2>
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">Twilio Programmable Voice</span>
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">Twilio ConversationRelay (STT/TTS)</span>
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">Claude (Anthropic API)</span>
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">Twilio Programmable Messaging</span>
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">Node.js</span>
+                <span class="px-4 py-2.5 rounded-xl bg-white border border-teal-primary/15 text-slateText font-semibold text-sm shadow-sm">SQLite</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Challenges, Accomplishments & What We Learned -->
+    <section class="py-14 sm:py-20 bg-white border-y border-teal-primary/10">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+                <!-- Challenges -->
+                <div class="bg-cream rounded-2xl p-6 sm:p-7 border border-teal-primary/10">
+                    <div class="inline-flex items-center gap-2 text-coral-accent font-semibold text-xs uppercase tracking-wider mb-3">
+                        <span class="w-2 h-2 rounded-full bg-coral-accent"></span>
+                        Challenges
+                    </div>
+                    <h3 class="font-display font-bold text-xl text-slateText mb-3">Making voice feel natural</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        Long response delays made conversations awkward, and people often paused or interrupted. Balancing alerts was also tricky—so caregivers hear about real concerns without being flooded with false alarms.
+                    </p>
+                </div>
+
+                <!-- Accomplishments -->
+                <div class="bg-cream rounded-2xl p-6 sm:p-7 border border-teal-primary/10">
+                    <div class="inline-flex items-center gap-2 text-teal-primary font-semibold text-xs uppercase tracking-wider mb-3">
+                        <span class="w-2 h-2 rounded-full bg-teal-primary"></span>
+                        Accomplishments
+                    </div>
+                    <h3 class="font-display font-bold text-xl text-slateText mb-3">End-to-end on any phone</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        We built a complete working flow, from a scheduled call to a caregiver text summary. Best of all, it works on an ordinary phone, so the person receiving the call has nothing to install or learn.
+                    </p>
+                </div>
+
+                <!-- What We Learned -->
+                <div class="bg-cream rounded-2xl p-6 sm:p-7 border border-teal-primary/10">
+                    <div class="inline-flex items-center gap-2 text-teal-primary font-semibold text-xs uppercase tracking-wider mb-3">
+                        <span class="w-2 h-2 rounded-full bg-teal-primary"></span>
+                        What We Learned
+                    </div>
+                    <h3 class="font-display font-bold text-xl text-slateText mb-3">Voice ≠ screen design</h3>
+                    <p class="text-slateMuted text-sm leading-relaxed">
+                        Short sentences, one question at a time, and patience with pauses matter a lot. We also learned that alert rules need to be clear and predictable, not left entirely to the AI.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. What's Next Roadmap -->
+    <section id="roadmap" class="py-16 sm:py-24">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-teal-primary font-semibold text-sm uppercase tracking-wider">What's Next</span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-slateText mt-2">The CareCall Roadmap</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="flex items-start gap-4 bg-white rounded-2xl p-5 border border-teal-primary/10 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-teal-light text-teal-primary flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-slateText">More languages</h3>
+                        <p class="text-sm text-slateMuted mt-1">So older adults can chat comfortably in their native language.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4 bg-white rounded-2xl p-5 border border-teal-primary/10 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-teal-light text-teal-primary flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-slateText">Caregiver history dashboard</h3>
+                        <p class="text-sm text-slateMuted mt-1">A simple view of past check-ins, trends, and call summaries.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4 bg-white rounded-2xl p-5 border border-teal-primary/10 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-teal-light text-teal-primary flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-slateText">Custom questions & schedules</h3>
+                        <p class="text-sm text-slateMuted mt-1">Tailored prompts and calling times for each person's routine.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4 bg-white rounded-2xl p-5 border border-teal-primary/10 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-teal-light text-teal-primary flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-slateText">Real-world testing</h3>
+                        <p class="text-sm text-slateMuted mt-1">Testing with older adults and caregivers to make the conversation even warmer.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. Clean Footer -->
+    <footer class="bg-white border-t border-teal-primary/10 py-10">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-teal-primary">CareCall</span>
+                <span class="text-slateMuted text-sm">• Demo Site</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMuted">
+                Prototype demo built for Google Sites embedding. CareCall is not a medical device or emergency service.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Interactive Simulator Logic -->
+    <script>
+        const scenarios = {
+            normal: {
+                label: "Normal Check-in",
+                badgeText: "All Good",
+                badgeClasses: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                ruleNote: "Rule triggered: Call answered, positive mood, meal eaten, medication taken → No urgent alert.",
+                steps: [
+                    { sender: "system", time: "00:00", text: "Dialing Margaret's landline (+1 555-0148)..." },
+                    { sender: "ai", time: "00:04", text: "Good morning, Margaret! It's CareCall checking in. How are you feeling today?" },
+                    { sender: "user", time: "00:11", text: "Oh, hello! I'm feeling pretty good today, thanks for asking." },
+                    { sender: "ai", time: "00:16", text: "I'm glad to hear that! Have you had a chance to eat breakfast yet?" },
+                    { sender: "user", time: "00:22", text: "Yes, I had some oatmeal and a cup of tea." },
+                    { sender: "ai", time: "00:27", text: "Sounds lovely. And did you take your morning medication?" },
+                    { sender: "user", time: "00:33", text: "Yes, took it right after breakfast." },
+                    { sender: "ai", time: "00:39", text: "Wonderful, Margaret. Have a great rest of your morning! Talk to you tomorrow." }
+                ],
+                smsHtml: `
+                    <div class="bg-[#F4F6F6] rounded-2xl rounded-tl-sm p-4 border border-teal-primary/10 text-sm text-slateText leading-relaxed">
+                        <div class="flex items-center gap-2 font-bold text-emerald-800 mb-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            Daily Check-In: All Good
+                        </div>
+                        <p class="mb-2"><strong>Margaret</strong> answered her 9:00 AM call and sounded cheerful.</p>
+                        <ul class="space-y-1 text-slateMuted text-xs sm:text-sm">
+                            <li>• <strong>Feeling:</strong> Good</li>
+                            <li>• <strong>Meal:</strong> Yes (oatmeal &amp; tea)</li>
+                            <li>• <strong>Medication:</strong> Taken after breakfast</li>
+                        </ul>
+                    </div>
+                `
+            },
+            medication: {
+                label: "Missed Medication",
+                badgeText: "Follow-up Suggested",
+                badgeClasses: "bg-amber-100 text-amber-800 border-amber-200",
+                ruleNote: "Rule triggered: Medication reported as 'not taken' → Flagged for friendly caregiver follow-up.",
+                steps: [
+                    { sender: "system", time: "00:00", text: "Dialing Arthur's landline (+1 555-0192)..." },
+                    { sender: "ai", time: "00:05", text: "Good morning, Arthur! It's CareCall checking in. How are you feeling today?" },
+                    { sender: "user", time: "00:12", text: "A little tired this morning, didn't sleep great." },
+                    { sender: "ai", time: "00:18", text: "I'm sorry to hear you didn't sleep well. Have you had something to eat?" },
+                    { sender: "user", time: "00:25", text: "Yeah, I had some toast a little while ago." },
+                    { sender: "ai", time: "00:31", text: "Good. And were you able to take your morning medication?" },
+                    { sender: "user", time: "00:39", text: "Oh... you know, I think I forgot to take my pills today. I'm not sure where I put the bottle." },
+                    { sender: "ai", time: "00:46", text: "Thanks for letting me know, Arthur. I'll send a quick note to your family so they can give you a hand. Take care!" }
+                ],
+                smsHtml: `
+                    <div class="bg-amber-50 rounded-2xl rounded-tl-sm p-4 border border-amber-200 text-sm text-slateText leading-relaxed">
+                        <div class="flex items-center gap-2 font-bold text-amber-800 mb-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            Follow-up Suggested: Missed Medication
+                        </div>
+                        <p class="mb-2"><strong>Arthur</strong> answered his 9:00 AM call but mentioned forgetting his morning pills.</p>
+                        <ul class="space-y-1 text-slateMuted text-xs sm:text-sm">
+                            <li>• <strong>Feeling:</strong> A little tired</li>
+                            <li>• <strong>Meal:</strong> Yes (toast)</li>
+                            <li>• <strong>Medication:</strong> <span class="text-amber-800 font-semibold">Not taken / misplaced bottle</span></li>
+                        </ul>
+                        <p class="mt-2.5 text-xs font-medium text-amber-900">Suggested action: Give Arthur a quick call to help him locate his morning medication.</p>
+                    </div>
+                `
+            },
+            noanswer: {
+                label: "No Answer / Unreachable",
+                badgeText: "Unanswered Alert",
+                badgeClasses: "bg-red-100 text-red-800 border-red-200",
+                ruleNote: "Rule triggered: 2 consecutive unanswered call attempts → Immediate SMS alert sent to caregiver.",
+                steps: [
+                    { sender: "system", time: "00:00", text: "Attempt 1: Dialing Evelyn's phone (+1 555-0174)..." },
+                    { sender: "system", time: "00:25", text: "No answer after 5 rings. Retrying in 10 minutes." },
+                    { sender: "system", time: "10:00", text: "Attempt 2: Dialing Evelyn's phone (+1 555-0174)..." },
+                    { sender: "system", time: "10:25", text: "No answer. Stopping retries and alerting caregiver via SMS." }
+                ],
+                smsHtml: `
+                    <div class="bg-red-50 rounded-2xl rounded-tl-sm p-4 border border-red-200 text-sm text-slateText leading-relaxed">
+                        <div class="flex items-center gap-2 font-bold text-red-800 mb-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                            Alert: Unanswered Check-In
+                        </div>
+                        <p class="mb-2">CareCall tried reaching <strong>Evelyn</strong> twice at 9:00 AM and 9:10 AM, but there was no answer.</p>
+                        <p class="text-xs font-medium text-red-900">Suggested action: Try calling Evelyn directly, or check in with a neighbor if you can't reach her.</p>
+                    </div>
+                `
+            }
+        };
+
+        let currentScenarioKey = 'normal';
+        let currentStepIndex = 0;
+        let autoPlayTimer = null;
+
+        function selectScenario(key) {
+            stopAutoPlay();
+            currentScenarioKey = key;
+            currentStepIndex = 0;
+
+            // Update button active styles
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                btn.classList.remove('bg-teal-primary', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-cream', 'text-slateText', 'border', 'border-teal-primary/20');
+            });
+            const activeBtn = document.getElementById(`btn-${key}`);
+            activeBtn.classList.remove('bg-cream', 'text-slateText', 'border', 'border-teal-primary/20');
+            activeBtn.classList.add('bg-teal-primary', 'text-white', 'shadow-sm');
+
+            resetView();
+        }
+
+        function resetView() {
+            const scenario = scenarios[currentScenarioKey];
+            document.getElementById('step-counter').textContent = `Step 0 of ${scenario.steps.length}`;
+            document.getElementById('call-status').textContent = `Ready to place scheduled call (9:00 AM)`;
+            document.getElementById('call-timer').textContent = `00:00`;
+            document.getElementById('call-pulse').classList.add('hidden');
+
+            document.getElementById('transcript-container').innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slateMuted">
+                    <svg class="w-10 h-10 mb-3 text-teal-primary/30" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                    <p class="text-sm font-medium">Press <strong>Auto-Play Call</strong> or <strong>Next Step</strong> to start the simulated check-in.</p>
+                </div>
+            `;
+
+            const badge = document.getElementById('sms-badge');
+            badge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-white text-slateMuted border border-teal-primary/15";
+            badge.textContent = "Waiting for call...";
+
+            document.getElementById('sms-empty').classList.remove('hidden');
+            const bubble = document.getElementById('sms-bubble');
+            bubble.classList.add('hidden');
+            bubble.innerHTML = '';
+
+            document.getElementById('sms-rule-note').classList.add('hidden');
+        }
+
+        function resetScenario() {
+            stopAutoPlay();
+            currentStepIndex = 0;
+            resetView();
+        }
+
+        function nextStep() {
+            const scenario = scenarios[currentScenarioKey];
+            if (currentStepIndex >= scenario.steps.length) {
+                stopAutoPlay();
+                return;
+            }
+
+            const container = document.getElementById('transcript-container');
+            if (currentStepIndex === 0) {
+                container.innerHTML = '';
+                document.getElementById('call-pulse').classList.remove('hidden');
+                document.getElementById('call-status').textContent = 'Call in progress...';
+            }
+
+            const step = scenario.steps[currentStepIndex];
+            document.getElementById('call-timer').textContent = step.time;
+
+            const msgEl = document.createElement('div');
+            msgEl.className = 'msg-enter';
+
+            if (step.sender === 'system') {
+                msgEl.innerHTML = `
+                    <div class="text-center my-2">
+                        <span class="inline-block text-xs font-medium text-slateMuted bg-white px-3 py-1 rounded-full border border-teal-primary/10">${step.text}</span>
+                    </div>
+                `;
+            } else if (step.sender === 'ai') {
+                msgEl.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-full bg-teal-primary text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">CC</div>
+                        <div class="bg-white rounded-2xl rounded-tl-sm px-4 py-2.5 border border-teal-primary/10 text-sm text-slateText shadow-sm max-w-[85%]">
+                            <span class="block text-[11px] font-semibold text-teal-primary mb-0.5">CareCall</span>
+                            ${step.text}
+                        </div>
+                    </div>
+                `;
+            } else {
+                msgEl.innerHTML = `
+                    <div class="flex items-start justify-end gap-2.5">
+                        <div class="bg-teal-primary text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm shadow-sm max-w-[85%]">
+                            <span class="block text-[11px] font-semibold text-teal-light/90 mb-0.5">Older Adult</span>
+                            ${step.text}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.appendChild(msgEl);
+            container.scrollTop = container.scrollHeight;
+
+            currentStepIndex++;
+            document.getElementById('step-counter').textContent = `Step ${currentStepIndex} of ${scenario.steps.length}`;
+
+            // Trigger SMS Summary on final step
+            if (currentStepIndex === scenario.steps.length) {
+                document.getElementById('call-pulse').classList.add('hidden');
+                document.getElementById('call-status').textContent = 'Call ended • Summary sent';
+
+                const badge = document.getElementById('sms-badge');
+                badge.className = `text-xs font-semibold px-3 py-1 rounded-full border ${scenario.badgeClasses}`;
+                badge.textContent = scenario.badgeText;
+
+                document.getElementById('sms-empty').classList.add('hidden');
+                const bubble = document.getElementById('sms-bubble');
+                bubble.innerHTML = scenario.smsHtml;
+                bubble.classList.remove('hidden');
+
+                document.getElementById('sms-rule-text').textContent = scenario.ruleNote;
+                document.getElementById('sms-rule-note').classList.remove('hidden');
+
+                stopAutoPlay();
+            }
+        }
+
+        function toggleAutoPlay() {
+            if (autoPlayTimer) {
+                stopAutoPlay();
+            } else {
+                const scenario = scenarios[currentScenarioKey];
+                if (currentStepIndex >= scenario.steps.length) {
+                    resetScenario();
+                }
+                document.getElementById('icon-play').classList.add('hidden');
+                document.getElementById('icon-pause').classList.remove('hidden');
+                document.getElementById('text-autoplay').textContent = 'Pause';
+                nextStep();
+                autoPlayTimer = setInterval(nextStep, 1600);
+            }
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayTimer) {
+                clearInterval(autoPlayTimer);
+                autoPlayTimer = null;
+            }
+            document.getElementById('icon-play').classList.remove('hidden');
+            document.getElementById('icon-pause').classList.add('hidden');
+            document.getElementById('text-autoplay').textContent = 'Auto-Play Call';
+        }
+
+        // Initialize default view
+        selectScenario('normal');
+    </script>
+</body>
+</html>
